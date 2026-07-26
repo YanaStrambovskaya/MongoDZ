@@ -11,11 +11,12 @@ const productSchema = new mongoose.Schema(
     price: {
       type: Number,
       required: true,
-      min: 0,
+      min: 30,
     },
     category: {
       type: String,
       required: true,
+      enum: ["electronics", "books", "clothing", "food"],
     },
     stock: {
       type: Number,
