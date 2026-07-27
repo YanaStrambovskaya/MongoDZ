@@ -1,9 +1,4 @@
 const Product = require("../models/productModel");
-const {
-  productsCache,
-  CACHE_TIME,
-  cleanCache,
-} = require("../cache/productsCache");
 
 async function createProduct(req, res, next) {
   try {
@@ -15,8 +10,6 @@ async function createProduct(req, res, next) {
       stock,
     });
 
-    cleanCache();
-
     res.status(201).json(newProduct);
   } catch (err) {
     err.status = 400;
@@ -26,19 +19,20 @@ async function createProduct(req, res, next) {
 
 async function getProducts(req, res, next) {
   try {
-    const now = Date.now();
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 5;
+    const skip = (page - 1) * limit;
 
-    if (productsCache.products && now - productsCache.timestamp < CACHE_TIME) {
-      console.log("Products returned from cache");
-      return res.status(200).json(productsCache.products);
-    }
-    const products = await Product.find();
-
-    productsCache.products = products;
-    productsCache.timestamp = Date.now();
-
-    console.log("Products returned from DB");
-    res.status(200).json(products);
+    const total = await Product.countDocuments();
+    const totalPages = Math.ceil(total / limit);
+    const products = await Product.find().skip(skip).limit(limit);
+    res.status(200).json({
+      total,
+      page,
+      totalPages,
+      limit,
+      products,
+    });
   } catch (err) {
     next(err);
   }
@@ -54,8 +48,6 @@ async function updateProduct(req, res, next) {
     Object.assign(product, req.body);
     await product.save();
 
-    cleanCache();
-
     res.status(200).json(product);
   } catch (err) {
     err.status = 400;
@@ -66,8 +58,6 @@ async function updateProduct(req, res, next) {
 async function deleteProduct(req, res, next) {
   try {
     await req.product.deleteOne();
-
-    cleanCache();
 
     res
       .status(200)

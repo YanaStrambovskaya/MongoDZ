@@ -1,111 +1,58 @@
-Файл README.md з інструкцією: як встановити залежності, які змінні потрібні в .env, як запустити проєкт
+## Pagination
 
-## Обробка помилок
+Для пагінації з req беремо query-параметри "page" та "limit".
 
-### 1. Невалідний ObjectId
+Базуючись на цих даних вираховуємо скільки документів треба пропустити і яку кількість віддати:
 
-**Запит**
-
-GET /api/products/fgg
-
-**Відповідь**
-
-Status: 400 Bad Request
-
-```json
-{
-  "message": "Id is not valid"
-}
+```js
+const skip = (page - 1) * limit;
 ```
 
----
+### Приклади
 
-### 2. Перевірте, що станеться при спробі створити товар з категорією toys
+#### GET /api/products?page=1&limit=5
 
-**Запит**
-
-POST api/products/
-
-Body
-
-```json
-{
-  "name": "phone new",
-  "price": "40",
-  "category": "toys", // enum: ["electronics", "books", "clothing", "food"],
-  "stock": 2
-}
+```js
+skip = (1 - 1) * 5 = 0
 ```
 
-**Відповідь**
+Тобто MongoDB пропускає 0 документів і повертає перші 5 документів.
 
-Status: 400 Bad Request
+#### GET /api/products?page=2&limit=5
 
-```json
-{
-  "message": "Product validation failed: category: `toys` is not a valid enum value for path `category`."
-}
+```js
+skip = (2 - 1) * 5 = 5
 ```
 
----
+Тобто MongoDB пропускає перші 5 документів і повертає наступні 5 документів.
 
-### 3. Зробіть так, щоб при помилці валідації Mongoose API повертав статус 400 і список полів
+#### GET /api/products?page=3&limit=5
 
-**Запит**
-
-POST api/products/
-
-Body
-
-```json
-{
-  "name": "phone new",
-  "price": "20", // min 30
-  "category": "toys", // enum: ["electronics", "books", "clothing", "food"],
-  "stock": 2
-}
+```js
+skip = (3 - 1) * 5 = 10
 ```
 
-**Відповідь**
+Тобто MongoDB пропускає перші 10 документів і повертає наступні 5 документів.
 
-Status: 400 Bad Request
+також для кожного запиту обчислюється загальна клькість документів, загальна кількість сторінок
 
-```json
-{
-  "message": "Validation failed",
-  "errors": [
-    {
-      "field": "price",
-      "message": "Path `price` (20) is less than minimum allowed value (30)."
-    },
-    {
-      "field": "category",
-      "message": "`toys` is not a valid enum value for path `category`."
-    }
-  ]
-}
+```js
+const totalDocs = await Product.countDocuments();
+const totalPages = Math.ceil(totalDocs / limit);
 ```
 
----
+Треба використовувати саме Math.ceil, щоб результат округлявся в більшу сторону
 
-### 5.
-
-**Запит**
-
-GET api/nonexistent
-
-**Відповідь**
-
-Status: 400 Bad Request
-
-```json
-{
-  "message": "Route http://localhost:3000/api/nonexistent not found"
-}
-```
-
-## Кешування
+Наприклад:
 
 ```text
-Якщо хтось створить новий товар через POST /api/products, або внесе зміни через PUT, або видалить документ, то кеш буде местити не актуальні дані. Тому його треба почитстити. І наступний новий запит GET /api/products буде братися з бази даних.
+23 / 5  = 4.6
 ```
+
+Після округлення:
+
+```text
+totalPages = 5
+```
+
+Таким чином, остання сторінка буде містити решту документів.
