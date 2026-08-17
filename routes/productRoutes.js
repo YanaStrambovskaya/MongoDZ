@@ -6,15 +6,31 @@ const {
   updateProduct,
   deleteProduct,
 } = require("../controllers/productController");
+
 const isValidId = require("../middlewares/isValidId");
 const findProduct = require("../middlewares/findProduct");
-const auth = require("../middlewares/auth");
+const authMiddleware = require("../middlewares/authMiddleware");
+const roleMiddleware = require("../middlewares/roleMiddleware");
 const router = express.Router();
 
 router.get("/", getProducts);
 router.get("/:id", isValidId, findProduct, getProductById);
-router.post("/", auth, createProduct);
-router.put("/:id", auth, isValidId, findProduct, updateProduct);
-router.delete("/:id", auth, isValidId, findProduct, deleteProduct);
+router.post("/", authMiddleware, roleMiddleware("admin"), createProduct);
+router.put(
+  "/:id",
+  authMiddleware,
+  roleMiddleware("admin"),
+  isValidId,
+  findProduct,
+  updateProduct
+);
+router.delete(
+  "/:id",
+  authMiddleware,
+  roleMiddleware("admin"),
+  isValidId,
+  findProduct,
+  deleteProduct
+);
 
 module.exports = router;

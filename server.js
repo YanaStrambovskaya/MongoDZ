@@ -5,6 +5,7 @@ const errorHandler = require("./middlewares/errorHandler");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const productRoutes = require("./routes/productRoutes");
+const ordersRoutes = require("./routes/ordersRoutes");
 const authRoutes = require("./routes/authRoutes");
 const dotenv = require("dotenv");
 dotenv.config();
@@ -15,9 +16,10 @@ app.use(cookieParser());
 app.use(cors());
 connectDB();
 
+app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/orders", ordersRoutes);
 
-app.use("/auth", authRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
